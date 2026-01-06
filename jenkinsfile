@@ -1,0 +1,37 @@
+pipeline {
+    agent any
+
+    stages {
+
+        stage('Clone code from SCM') {
+            steps {
+                echo 'Cloning code from GitHub'
+                git 'https://github.com/vivinmax/jenki.git'
+            }
+        }
+
+        stage('Send index.html to Ansible Server') {
+            steps {
+                echo 'Copying index.html to Ansible Server...'
+                sshagent(credentials: ['ssh']) {
+                    sh '''
+                        ssh -o StrictHostKeyChecking=no ansible@13.208.163.251 "mkdir -p /tmp/deploy"
+                        scp -o StrictHostKeyChecking=no index.html ansible@13.208.163.251:/tmp/deploy/
+                    '''
+                }
+            }
+        }
+
+        stage('Run Ansible Playbook') {
+            steps {
+                echo 'Executing Ansible Playbook on Ansible Server...'
+                sshagent(credentials: ['ssh']) {
+                    sh '''
+                        ssh -o StrictHostKeyChecking=no ansible@13.208.163.251 \
+                        "ansible-playbook /etc/ansible/playbook/playbooks.yml"
+                    '''
+                }
+            }
+        }
+    }
+}
